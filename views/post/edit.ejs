@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Edit Post</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/remixicon@4.5.0/fonts/remixicon.css"
+      rel="stylesheet"
+    />
+    <style>
+      .glass {
+        background: rgba(255, 255, 255, 0.6);
+        backdrop-filter: blur(6px);
+      }
+      .image-preview {
+        max-height: 420px;
+        object-fit: cover;
+        border-radius: 12px;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-50 min-h-screen text-gray-800">
+  
+    <nav class="bg-white shadow">
+      <div
+        class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between"
+      >
+        <a href="/" class="flex items-center gap-3">
+          <div
+            class="w-9 h-9 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-md flex items-center justify-center text-white font-semibold"
+          >
+            IG
+          </div>
+          <span class="text-lg font-semibold">Caption Generator</span>
+        </a>
+
+        <div class="flex items-center gap-3">
+          <a href="/" class="text-sm text-gray-600 hover:text-gray-800">Home</a>
+          <a href="/post/create" class="text-sm text-indigo-600 hover:underline"
+            >Create</a
+          >
+        </div>
+      </div>
+    </nav>
+
+    <main class="max-w-4xl mx-auto px-4 py-10">
+      <div class="glass border border-gray-200 rounded-2xl shadow-lg p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h1 class="text-2xl font-bold">Edit Post</h1>
+          </div>
+        </div>
+
+        <form
+          action="/post/edit/<%= post._id %>"
+          method="POST"
+          enctype="multipart/form-data"
+          class="grid grid-cols-1 lg:grid-cols-3 gap-6"
+        >
+          <div class="lg:col-span-1">
+            <label class="block text-xs font-semibold text-gray-600 mb-2"
+              >Image</label
+            >
+            <div
+              class="bg-gray-100 rounded-xl p-3 flex items-center justify-center"
+            >
+              <% if (post.image) { %>
+              <img
+                id="imagePreview"
+                src="<%= post.image %>"
+                alt="Post image"
+                class="w-full image-preview"
+              />
+              <% } else { %>
+              <div
+                id="imagePlaceholder"
+                class="w-full h-48 flex items-center justify-center text-gray-400"
+              >
+                No image
+              </div>
+              <img id="imagePreview" class="w-full image-preview hidden" />
+              <% } %>
+            </div>
+
+            <div class="mt-4 flex items-center gap-3">
+              <label
+                for="imageInput"
+                class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-700 cursor-pointer"
+              >
+                <i class="ri-upload-2-line"></i>
+                <span>Change Image</span>
+                <input
+                  id="imageInput"
+                  type="file"
+                  name="image"
+                  accept="image/*"
+                  class="hidden"
+                />
+              </label>
+
+              <button
+                id="removeImage"
+                type="button"
+                class="inline-flex items-center gap-2 px-3 py-2 bg-red-50 text-red-600 rounded-lg text-sm border border-red-100 hover:bg-red-100"
+              >
+                Remove
+              </button>
+            </div>
+
+            <input type="hidden" name="existingImage" id="existingImage" value="<%= post.image %>" />
+          </div>
+
+        
+          <div class="lg:col-span-2">
+            <label class="block text-xs font-semibold text-gray-600 mb-2"
+              >Caption</label
+            >
+            <div class="relative">
+              <textarea
+                name="caption"
+                id="caption"
+                rows="6"
+                class="w-full border border-gray-200 rounded-xl p-4 focus:outline-none focus:ring-2 focus:ring-indigo-300 text-gray-800"
+                placeholder="Write a caption..."
+              >
+<%= post.caption || '' %></textarea
+              >
+
+              <button
+                id="generateCaption"
+                type="button"
+                class="absolute right-2 bottom-2 inline-flex items-center gap-2 rounded-xl px-3 py-2 font-medium bg-gradient-to-r from-purple-600 via-indigo-600 to-blue-500 text-white shadow-lg transition hover:brightness-105"
+              >
+                <i class="ri-ai-generate-2 text-2xl"></i>
+              </button>
+            </div>
+
+            <div class="mt-4 flex items-center gap-3">
+              <button
+                type="submit"
+                class="inline-flex items-center gap-2 px-6 py-2 bg-indigo-600 text-white rounded-lg font-medium hover:bg-indigo-700"
+              >
+                Save changes
+              </button>
+              <a
+                href="/"
+                class="inline-flex items-center gap-2 px-5 py-2 bg-white border border-gray-200 rounded-lg text-sm text-gray-600 hover:bg-gray-50"
+                >Cancel</a
+              >
+            </div>
+          </div>
+        </form>
+      </div>
+    </main>
+
+    <footer
+      class="max-w-4xl mx-auto px-4 pb-8 text-center text-xs text-gray-400"
+    >
+      &copy; <%= new Date().getFullYear() %> Image Caption Generator
+    </footer>
+
+    <script>
+      const imageInput = document.getElementById("imageInput");
+      const imagePreview = document.getElementById("imagePreview");
+      const imagePlaceholder = document.getElementById("imagePlaceholder");
+      const removeBtn = document.getElementById("removeImage");
+
+      if (imageInput) {
+        imageInput.addEventListener("change", (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function (evt) {
+            if (imagePreview) {
+              imagePreview.src = evt.target.result;
+              imagePreview.classList.remove("hidden");
+            }
+            if (imagePlaceholder) imagePlaceholder.classList.add("hidden");
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      if (removeBtn) {
+        removeBtn.addEventListener("click", () => {
+          if (imageInput) imageInput.value = "";
+          if (imagePreview) {
+            imagePreview.src = "";
+            imagePreview.classList.add("hidden");
+          }
+          if (imagePlaceholder) imagePlaceholder.classList.remove("hidden");
+
+          const existing = document.querySelector(
+            'input[name="existingImage"]'
+          );
+          if (existing) existing.value = "";
+        });
+      }
+
+      
+      const generateBtn = document.getElementById("generateCaption");
+      const captionEl = document.getElementById("caption");
+
+      if (generateBtn) {
+        generateBtn.addEventListener("click", async () => {
+          generateBtn.disabled = true;
+          const origHtml = generateBtn.innerHTML;
+          generateBtn.innerHTML = "Generating...";
+
+          try {
+            const file = document.getElementById("imageInput").files[0];
+            const existingInput = document.querySelector(
+              'input[name="existingImage"]'
+            );
+            const existingImage = existingInput ? existingInput.value : "";
+
+            if (!file && !existingImage) {
+              alert("Please attach an image or keep the existing one.");
+              return;
+            }
+
+            const formData = new FormData();
+            if (file) {
+              formData.append("image", file);
+            } else {
+              formData.append("image", existingImage);
+            }
+
+            
+            const res = await fetch("/ai-caption", {
+              method: "POST",
+              body: formData,
+            });
+            const data = await res.json();
+            if (data.caption) captionEl.value = data.caption;
+            else captionEl.value = "Failed to generate caption.";
+          } catch (err) {
+            captionEl.value = "Error generating caption.";
+          } finally {
+            generateBtn.disabled = false;
+            generateBtn.innerHTML = origHtml;
+          }
+        });
+      }
+    </script>
+  </body>
+</html>

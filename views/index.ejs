@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Image Caption Generator</title>
+        <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+        <style>
+            
+            .card-image { height: 18rem; }
+            @media (min-width: 640px) { .card-image { height: 14rem; } }
+            @media (min-width: 1024px) { .card-image { height: 12rem; } }
+        </style>
+</head>
+<body class="bg-gray-50 min-h-screen text-gray-800">
+       
+        <nav class="bg-white shadow sticky top-0 z-20">
+                <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
+                        <div class="flex items-center gap-3">
+                                <a href="/" class="flex items-center gap-3">
+                                        <div class="w-9 h-9 bg-gradient-to-r from-indigo-500 to-purple-500 rounded-md flex items-center justify-center text-white font-semibold">IG</div>
+                                        <span class="text-lg font-semibold">Caption Generator</span>
+                                </a>
+                        </div>
+
+                        <div class="flex items-center gap-3">
+                                <a href="/post/create" class="hidden sm:inline-block bg-indigo-600 text-white px-4 py-2 rounded-md text-sm hover:bg-indigo-700 transition">Create Post</a>
+                                <% if(currentUser){ %>
+                                    <a href="/auth/logout" class="text-red-500 hover:text-red-600 font-medium text-sm">Logout</a>
+                                <% } else { %>
+                                <a href="/auth/login" class="login text-indigo-600 hover:text-indigo-700 font-medium text-sm">Login</a>
+                                <% } %>
+                                
+                                <a href="/post/create" class="sm:hidden inline-flex items-center justify-center w-10 h-10 bg-indigo-600 text-white rounded-md">
+                                    +
+                                </a>
+                        </div>
+                </div>
+        </nav>
+
+        <main class="max-w-6xl mx-auto px-4 pt-8 pb-12">
+                <header class="mb-6">
+                        <h2 class="text-2xl font-bold">Latest Posts</h2>
+                        <p class="text-sm text-gray-500 mt-1">Clean, simple and responsive cards — hover a card to preview the caption.</p>
+                </header>
+
+                <% if (!posts || posts.length === 0) { %>
+                    <div class="mt-12 text-center text-gray-600">
+                        <p class="text-lg">No posts yet.</p>
+                        <a href="/post/create" class="mt-4 inline-block bg-indigo-600 text-white px-4 py-2 rounded-md">Create the first post</a>
+                    </div>
+                <% } else { %>
+                    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <% posts.forEach(post => { %>
+                            <article class="bg-white rounded-lg shadow-sm hover:shadow-lg transform hover:-translate-y-1 transition duration-200 overflow-hidden">
+                                <div class="relative">
+                                    <img src="<%= post.image %>" alt="Post image" class="w-full object-cover card-image">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent opacity-40"></div>
+                                    <div class="absolute left-3 bottom-3 text-white">
+                                        <p class="text-sm font-semibold"><%= post.creator.username %></p>
+                                    </div>
+                                </div>
+
+                                <div class="p-4">
+                                    <p class="text-gray-700 line-clamp-3"><%= post.caption %></p>
+                                </div>
+
+                                <div class="px-4 pb-4 flex items-center justify-between">
+                                    <button type="button" class="like-btn flex items-center gap-2 text-sm text-gray-600 hover:text-indigo-600"> 
+                                          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 15l7-7 7 7" />
+                                        </svg>
+                                        Like
+                                    </button>
+ 
+                                    <% if (currentUser?._id && String(post.creator._id) === String(currentUser?._id)) { %>
+                                        <div class="relative">
+                                            <button class="owner-menu-btn px-2 py-1 rounded-md hover:bg-gray-100" aria-expanded="false">⋯</button>
+                                            <div class="owner-popup hidden absolute right-0 bottom-0  w-40 bg-white border rounded-md shadow-md z-30">
+                                                <a href="/post/edit/<%= post._id %>" class="block px-3 py-2 text-sm text-gray-700 hover:bg-gray-50">Edit</a>
+                                                <form action="/post/delete/<%= post._id %>" method="POST" class="m-0 p-0">
+                                                    <button type="submit" class="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-gray-50">Delete</button>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    <% } else { %>
+                                        <span class="text-xs text-gray-400">&nbsp;</span>
+                                    <% } %>
+                                </div>
+                            </article>
+                        <% }); %>
+                    </section>
+                <% } %>
+        </main>
+
+        <footer class="max-w-6xl mx-auto px-4 pb-8 text-center text-xs text-gray-400">&copy; <%= new Date().getFullYear() %> Image Caption Generator</footer>
+
+</body>
+<script>
+
+    document.querySelectorAll('.owner-menu-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const popup = btn.parentElement.querySelector('.owner-popup');
+            const isHidden = popup.classList.contains('hidden');
+            // close any other open popups
+            document.querySelectorAll('.owner-popup').forEach(p => p.classList.add('hidden'));
+            if (isHidden) popup.classList.remove('hidden');
+            else popup.classList.add('hidden');
+        });
+    });
+
+    
+    document.addEventListener('click', () => {
+        document.querySelectorAll('.owner-popup').forEach(p => p.classList.add('hidden'));
+    });
+
+ 
+    document.querySelectorAll('.like-btn').forEach(b => {
+        b.addEventListener('click', () => {
+            b.classList.toggle('text-indigo-600');
+        });
+    });
+</script>
+</html>
